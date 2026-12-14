@@ -1,0 +1,35 @@
+<script>
+  const dateField = document.querySelector('[name="date"]');
+  const today = new Date();
+
+  dateField.min = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+
+  document.getElementById("bookingForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const result = document.getElementById("result");
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const body = await response.json();
+      result.textContent = body.message || body.error;
+      result.style.color = response.ok ? "#477248" : "#a33d32";
+
+      if (response.ok) form.reset();
+    } catch {
+      result.textContent = "เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่";
+      result.style.color = "#a33d32";
+    }
+  });
+</script>

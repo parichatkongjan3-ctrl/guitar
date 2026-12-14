@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>หลังบ้าน | ละมุน Hair Studio</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 5%;
+      color: #302821;
+      background: #faf6f0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main { max-width: 1100px; margin: auto; }
+    h1 { color: #725344; }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input, button, select {
+      padding: 11px 13px;
+      border: 1px solid #ded2c8;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      background: #725344;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover { background: #594031; }
+
+    .secondary { background: #756d66; }
+    #message { color: #a33d32; }
+
+    #dashboard { display: none; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 16px;
+      border-radius: 10px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee6de;
+    }
+
+    th { background: #f1dfd6; }
+
+    @media (max-width: 600px) {
+      body { padding: 22px 4%; }
+      form { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">← กลับไปหน้าเว็บไซต์ร้าน</a></p>
+    <h1>จัดการรายการจองคิว</h1>
+    <p id="message" role="status"></p>
+
+    <form id="loginForm">
+      <input
+        name="username"
+        autocomplete="username"
+        placeholder="ชื่อผู้ใช้แอดมิน"
+        required
+      >
+      <input
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="รหัสผ่าน"
+        required
+      >
+      <button type="submit">เข้าสู่ระบบ</button>
+    </form>
+
+    <section id="dashboard">
+      <button type="button" id="refreshButton">โหลดรายการใหม่</button>
+      <button type="button" class="secondary" id="logoutButton">ออกจากระบบ</button>
+      <p id="bookingCount"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>วันที่</th>
+              <th>เวลา</th>
+              <th>ชื่อลูกค้า</th>
+              <th>เบอร์โทร</th>
+              <th>บริการ</th>
+              <th>หมายเหตุ</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="bookingRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById("loginForm");
+    const dashboard = document.getElementById("dashboard");
+    const message = document.getElementById("message");
+    const bookingRows = document.getElementById("bookingRows");
+
+    async function loadBookings() {
+      const response = await fetch("/api/admin/bookings");
+
+      if (!response.ok) {
+        dashboard.style.display = "none";
+        loginForm.style.display = "flex";
+        return;
+      }
+
+      const bookings = await response.json();
+      bookingRows.replaceChildren();
+
+      document.getElementById("bookingCount").textContent =
+        `พบรายการจองทั้งหมด ${bookings.length} รายการ`;
+
+      for (const booking of bookings) {
+        const row = document.createElement("tr");
+
+        for (const value of [
+          booking.date,
+          booking.time,
+          booking.name,
+          booking.phone,
+          booking.service,
+          booking.note || "-"
+        ]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+
+        const statusCell = document.createElement("td");
+        const statusSelect = document.createElement("select");
+
+        for (const status of ["รอยืนยัน", "ยืนยันแล้ว", "ยกเลิก"]) {
+          const option = document.createElement("option");
+          option.value = status;
+          option.textContent = status;
+          option.selected = status === booking.status;
+          statusSelect.appendChild(option);
+        }
+
+        statusSelect.addEventListener("change", async () => {
+          const updateResponse = await fetch(
+            `/api/admin/bookings/${booking.id}`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: statusSelect.value })
+            }
+          );
+
+          message.textContent = updateResponse.ok
+            ? "อัปเดตสถานะเรียบร้อย"
+            : "อัปเดตสถานะไม่สำเร็จ";
+        });
+
+        statusCell.appendChild(statusSelect);
+        row.appendChild(statusCell);
+        bookingRows.appendChild(row);
+      }
+
+      loginForm.style.display = "none";
+      dashboard.style.display = "block";
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "";
+
+      const credentials = Object.fromEntries(new FormData(loginForm).entries());
+
+      try {
+        const response = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(credentials)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          message.textContent = result.error || "เข้าสู่ระบบไม่สำเร็จ";
+          return;
+        }
+
+        loginForm.reset();
+        await loadBookings();
+      } catch {
+        message.textContent = "เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่";
+      }
+    });
+
+    document.getElementById("refreshButton").addEventListener("click", loadBookings);
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await fetch("/api/admin/logout", { method: "POST" });
+      dashboard.style.display = "none";
+      loginForm.style.display = "flex";
+      message.textContent = "ออกจากระบบแล้ว";
+    });
+
+    loadBookings();
+  </script>
+</body>
+</html>

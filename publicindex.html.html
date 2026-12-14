@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ละมุนแฮร์สตูดิโอ | ร้านทำผม</title>
+  <style>
+    :root {
+      --ink: #29251f;
+      --muted: #746c62;
+      --accent: #9a6b4f;
+      --paper: #fbf8f3;
+      --line: #e9dfd4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 8%;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 750; font-size: 20px; }
+    header a { color: var(--ink); text-decoration: none; }
+    .hero {
+      padding: 90px 8% 76px;
+      background: linear-gradient(120deg, #f4e9dc, #fbf8f3 65%);
+    }
+    .hero-inner { max-width: 850px; }
+    .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 12px 0; font-size: clamp(38px, 7vw, 68px); line-height: 1.1; }
+    .hero p { max-width: 600px; color: var(--muted); font-size: 18px; line-height: 1.8; }
+    .button {
+      display: inline-block; border: 0; border-radius: 8px; padding: 13px 20px;
+      background: var(--accent); color: white; font: inherit; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+    }
+    section { padding: 64px 8%; }
+    h2 { margin-top: 0; font-size: 32px; }
+    .services {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px; max-width: 1000px;
+    }
+    .service {
+      background: white; border: 1px solid var(--line); border-radius: 12px;
+      padding: 20px;
+    }
+    .service h3 { margin: 0 0 8px; }
+    .service p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .booking { background: #f2e9df; }
+    form {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px; max-width: 720px;
+    }
+    label { display: grid; gap: 7px; font-weight: 650; }
+    input, select, textarea {
+      width: 100%; border: 1px solid #d9ccbf; border-radius: 8px;
+      padding: 12px; background: white; font: inherit;
+    }
+    textarea { min-height: 95px; resize: vertical; }
+    .full { grid-column: 1 / -1; }
+    #message { min-height: 24px; color: #466b45; }
+    footer { padding: 28px 8%; color: var(--muted); border-top: 1px solid var(--line); }
+    @media (max-width: 600px) {
+      header, .hero, section, footer { padding-left: 6%; padding-right: 6%; }
+      form { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">ละมุนแฮร์สตูดิโอ</a>
+    <a href="#booking">จองคิว</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="eyebrow">YOUR HAIR, YOUR STYLE</div>
+        <h1>ดูแลเส้นผม<br>ในแบบที่เป็นคุณ</h1>
+        <p>เติมความมั่นใจให้ทุกวัน ด้วยบริการทำผมและการดูแลเส้นผมอย่างใส่ใจ
+          จองคิวล่วงหน้าได้ง่าย ๆ ผ่านเว็บไซต์</p>
+        <a class="button" href="#booking">นัดหมายกับเรา</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>บริการของเรา</h2>
+      <div class="services">
+        <article class="service"><h3>ตัดผม</h3><p>ออกแบบทรงให้เข้ากับบุคลิกและไลฟ์สไตล์</p></article>
+        <article class="service"><h3>สระไดร์</h3><p>ผ่อนคลาย พร้อมจัดทรงให้สวยอย่างเป็นธรรมชาติ</p></article>
+        <article class="service"><h3>ทำสีผม</h3><p>เลือกเฉดสีที่ใช่ พร้อมดูแลเส้นผม</p></article>
+        <article class="service"><h3>ดัดผม</h3><p>เพิ่มวอลลุ่มและลอนสวยตามสไตล์ที่ต้องการ</p></article>
+        <article class="service"><h3>ทรีตเมนต์</h3><p>บำรุงผมให้นุ่มลื่นและดูสุขภาพดี</p></article>
+      </div>
+    </section>
+
+    <section class="booking" id="booking">
+      <h2>จองคิวทำผม</h2>
+      <p>ส่งคำขอจองคิวไว้ แล้วทางร้านจะติดต่อกลับเพื่อยืนยัน</p>
+      <form id="bookingForm">
+        <label>ชื่อ-นามสกุล
+          <input name="name" required minlength="2" maxlength="100" placeholder="ชื่อของคุณ">
+        </label>
+        <label>เบอร์โทรศัพท์
+          <input name="phone" required maxlength="20" placeholder="08X-XXX-XXXX">
+        </label>
+        <label>บริการ
+          <select name="service" required>
+            <option value="">เลือกบริการ</option>
+            <option>ตัดผม</option><option>สระไดร์</option>
+            <option>ทำสีผม</option><option>ดัดผม</option><option>ทรีตเมนต์</option>
+          </select>
+        </label>
+        <label>วันที่ต้องการ
+          <input name="date" type="date" required>
+        </label>
+        <label>เวลา
+          <select name="time" required>
+            <option value="">เลือกเวลา</option>
+            <option>10:00</option><option>11:00</option><option>12:00</option>
+            <option>13:00</option><option>14:00</option><option>15:00</option>
+            <option>16:00</option><option>17:00</option><option>18:00</option>
+          </select>
+        </label>
+        <label class="full">รายละเอียดเพิ่มเติม
+          <textarea name="note" maxlength="500" placeholder="เช่น ทรงผมที่สนใจ"></textarea>
+        </label>
+        <div class="full">
+          <button class="button" type="submit">ส่งคำขอจองคิว</button>
+          <p id="message" role="status"></p>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    ละมุนแฮร์สตูดิโอ · โทร. 08X-XXX-XXXX · เปิดทุกวัน 10:00–19:00 น.
+  </footer>
+
+  <script>
+    const dateInput = document.querySelector('[name="date"]');
+    const now = new Date();
+    dateInput.min = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    document.getElementById("bookingForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const message = document.getElementById("message");
+      const data = Object.fromEntries(new FormData(form).entries());
+
+      try {
+        const response = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        message.textContent = result.message || result.error;
+        message.style.color = response.ok ? "#466b45" : "#a33d32";
+        if (response.ok) form.reset();
+      } catch {
+        message.textContent = "ติดต่อระบบไม่ได้ กรุณาลองใหม่อีกครั้ง";
+        message.style.color = "#a33d32";
+      }
+    });
+  </script>
+</body>
+</html>

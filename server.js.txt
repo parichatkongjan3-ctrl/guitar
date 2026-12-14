@@ -1,0 +1,174 @@
+require("dotenv").config();
+
+const express = require("express");
+const session = require("express-session");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const Database = require("better-sqlite3");
+const path = require("path");
+
+const app = express();
+const db = new Database("salon.db");
+const PORT = process.env.PORT || 3000;
+
+if (!process.env.ADMIN_USER || !process.env.ADMIN_PASSWORD || !process.env.SESSION_SECRET) {
+  throw new Error("กรุณากำหนด ADMIN_USER, ADMIN_PASSWORD และ SESSION_SECRET ในไฟล์ .env");
+}
+
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+// ป้องกันการจองซ้ำในช่วงเวลาเดียวกัน
+db.exec(`
+  CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    service TEXT NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL,
+    note TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'รอยืนยัน',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(date, time)
+  )
+`);
+
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: "20kb" }));
+app.use(
+  session({
+    name: "salon.sid",
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 8 * 60 * 60 * 1000
+    }
+  })
+);
+app.use(express.static(path.join(__dirname, "public")));
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: { error: "ลองเข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่" }
+});
+
+function requireAdmin(req, res, next) {
+  if (req.session && req.session.isAdmin) return next();
+  return res.status(401).json({ error: "กรุณาเข้าสู่ระบบก่อน" });
+}
+
+const allowedTimes = [
+  "10:00", "11:00", "12:00",
+  "13:00", "14:00", "15:00",
+  "16:00", "17:00", "18:00"
+];
+
+const allowedServices = [
+  "ตัดผม",
+  "สระไดร์",
+  "ทำสีผม",
+  "ดัดผม",
+  "ทรีตเมนต์"
+];
+
+app.post("/api/bookings", (req, res) => {
+  const { name, phone, service, date, time, note = "" } = req.body || {};
+
+  if (
+    typeof name !== "string" || name.trim().length < 2 || name.trim().length > 100 ||
+    typeof phone !== "string" || !/^[0-9+\-\s()]{8,20}$/.test(phone.trim()) ||
+    !allowedServices.includes(service) ||
+    typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    typeof time !== "string" || !allowedTimes.includes(time) ||
+    typeof note !== "string" || note.length > 500
+  ) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" });
+  }
+
+  const today = new Date();
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+
+  if (date < todayString) {
+    return res.status(400).json({ error: "กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไป" });
+  }
+
+  try {
+    const result = db.prepare(`
+      INSERT INTO bookings (name, phone, service, date, time, note)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(name.trim(), phone.trim(), service, date, time, note.trim());
+
+    return res.status(201).json({
+      message: "ส่งคำขอจองคิวเรียบร้อยแล้ว",
+      id: result.lastInsertRowid
+    });
+  } catch (error) {
+    if (String(error.code).includes("SQLITE_CONSTRAINT_UNIQUE")) {
+      return res.status(409).json({ error: "ช่วงเวลานี้มีผู้จองแล้ว กรุณาเลือกเวลาอื่น" });
+    }
+    console.error(error);
+    return res.status(500).json({ error: "เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่" });
+  }
+});
+
+app.post("/api/admin/login", loginLimiter, (req, res) => {
+  const { username, password } = req.body || {};
+
+  if (username !== process.env.ADMIN_USER || password !== process.env.ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" });
+  }
+
+  req.session.isAdmin = true;
+  return res.json({ message: "เข้าสู่ระบบสำเร็จ" });
+});
+
+app.post("/api/admin/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie("salon.sid");
+    res.json({ message: "ออกจากระบบแล้ว" });
+  });
+});
+
+app.get("/api/admin/bookings", requireAdmin, (req, res) => {
+  const bookings = db.prepare(`
+    SELECT id, name, phone, service, date, time, note, status, created_at
+    FROM bookings
+    ORDER BY date DESC, time DESC
+  `).all();
+
+  res.json(bookings);
+});
+
+app.patch("/api/admin/bookings/:id", requireAdmin, (req, res) => {
+  const { status } = req.body || {};
+  const allowedStatuses = ["รอยืนยัน", "ยืนยันแล้ว", "ยกเลิก"];
+
+  if (!allowedStatuses.includes(status)) {
+    return res.status(400).json({ error: "สถานะไม่ถูกต้อง" });
+  }
+
+  const result = db.prepare(
+    "UPDATE bookings SET status = ? WHERE id = ?"
+  ).run(status, req.params.id);
+
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "ไม่พบรายการจอง" });
+  }
+
+  res.json({ message: "อัปเดตสถานะแล้ว" });
+});
+
+app.listen(PORT, () => {
+  console.log(`Salon website is running at http://localhost:${PORT}`);
+});
